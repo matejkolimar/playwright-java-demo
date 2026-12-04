@@ -6,7 +6,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInfo;
 import sk.demo.ui.config.Config;
 import sk.demo.ui.core.BaseTest;
-import sk.demo.ui.desktop.OrdersDesktopDriver;
+import sk.demo.ui.core.ModulesServer;
+import sk.demo.ui.desktop.FormsDriver;
 import sk.demo.ui.steps.DesktopSteps;
 
 import java.awt.GraphicsEnvironment;
@@ -21,24 +22,24 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Base for scenarios that use the browser AND the Forms-like desktop app.
- * The desktop app reads/writes the OFBiz database directly, so it only works with the LOCAL OFBiz
- * (scripts/start-ofbiz.sh). It also needs a display: on Linux without one run Maven under xvfb-run.
- * When something is missing the tests are skipped, not failed.
+ * Base for scenarios that use the browser AND the Forms-like desktop application AND the small web modules.
+ * They all work on the database of the LOCAL OFBiz (scripts/start-ofbiz.sh). The desktop app needs a display:
+ * on Linux without one run Maven under xvfb-run. When something is missing the tests are skipped, not failed.
  */
 abstract class DesktopBase extends BaseTest {
-    protected OrdersDesktopDriver desktop;
+    protected FormsDriver desktop;
     protected DesktopSteps desktopSteps;
 
     @BeforeEach
     void launchDesktop(TestInfo info) {
         assumeTrue(!GraphicsEnvironment.isHeadless(),
                 "No display for the desktop app (on Linux: xvfb-run -a ./mvnw test)");
-        assumeTrue(Config.ofbizIsLocal(), "Desktop app needs the local OFBiz DB (ofbiz.env=local)");
+        assumeTrue(Config.ofbizIsLocal(), "Desktop app and modules need the local OFBiz DB (ofbiz.env=local)");
         URI db = URI.create(Config.get("desktop.jdbc.url").replace("jdbc:", ""));
         assumeTrue(reachable(db.getHost(), db.getPort()),
                 "OFBiz Derby network server not reachable on " + db.getHost() + ":" + db.getPort() + " (scripts/start-ofbiz.sh)");
-        desktop = OrdersDesktopDriver.launch();
+        ModulesServer.ensureRunning();
+        desktop = FormsDriver.launch();
         desktopSteps = new DesktopSteps(desktop, scenario,
                 getClass().getSimpleName() + "_" + info.getTestMethod().orElseThrow().getName());
     }
@@ -68,5 +69,13 @@ abstract class DesktopBase extends BaseTest {
         } catch (IOException e) {
             return false;
         }
+    }
+
+    /** First day from {@code from} on that has no slots yet, so repeated runs on the same database start with an empty schedule. */
+    protected java.time.LocalDate firstDayWithoutSlots(java.time.LocalDate from) {
+        sk.demo.shared.Db db = sk.demo.shared.Db.fromSettings();
+        java.time.LocalDate day = from;
+        while (db.query("SELECT COUNT(*) FROM XXD_SLOT WHERE SLOT_DATE = ?", rs -> rs.getInt(1), day).get(0) > 0) day = day.plusDays(1);
+        return day;
     }
 }

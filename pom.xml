@@ -21,6 +21,9 @@
     <retries>1</retries>
     <!-- JUnit tag expression, e.g. -Dgroups=smoke  or  -Dgroups="ofbiz & !slow" -->
     <groups></groups>
+    <!-- DSK-03 fails on purpose (for the demo recording), so it is excluded by default. Run it with
+         -Dgroups=demo-failure -DexcludedGroups=none -->
+    <excludedGroups>demo-failure</excludedGroups>
     <!-- default for exec:java = Playwright CLI (codegen, install, show-trace); override with -Dexec.mainClass=... -->
     <exec.mainClass>com.microsoft.playwright.CLI</exec.mainClass>
   </properties>
@@ -72,6 +75,7 @@
         <configuration>
           <rerunFailingTestsCount>${retries}</rerunFailingTestsCount>
           <groups>${groups}</groups>
+          <excludedGroups>${excludedGroups}</excludedGroups>
           <!-- AssertJ Swing reads JDK internals (TimerTask, AWT); without this it logs warnings on JDK 17+ -->
           <argLine>--add-opens java.base/java.util=ALL-UNNAMED --add-opens java.desktop/java.awt=ALL-UNNAMED</argLine>
           <systemPropertyVariables>

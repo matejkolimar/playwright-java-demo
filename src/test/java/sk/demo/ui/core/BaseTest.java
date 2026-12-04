@@ -78,7 +78,9 @@ public abstract class BaseTest {
 
     /** Second user / second app in the same test, isolated cookies. Optional storageState = reuse a login. */
     protected Page newActor(Path storageState) {
-        return newContext(storageState).newPage();
+        Page p = newContext(storageState).newPage();
+        if (Demo.enabled()) p.bringToFront(); // headed demo: show the window of the actor that acts now
+        return p;
     }
 
     private BrowserContext newContext(Path storageState) {
@@ -90,7 +92,9 @@ public abstract class BaseTest {
             o.setRecordVideoDir(videoTmp).setRecordVideoSize(1280, 870);
         }
         if (storageState != null) o.setStorageStatePath(storageState);
+        if (Demo.enabled()) o.setViewportSize((com.microsoft.playwright.options.ViewportSize) null); // headed demo: the page fills the real window (placed by record-demo.sh)
         BrowserContext ctx = browser.newContext(o);
+        if (Demo.enabled()) Demo.install(ctx);
         ctx.setDefaultTimeout(Config.getInt("timeout.action.ms"));
         ctx.setDefaultNavigationTimeout(Config.getInt("timeout.navigation.ms"));
         if (!"never".equals(Config.get("artifacts.trace"))) {

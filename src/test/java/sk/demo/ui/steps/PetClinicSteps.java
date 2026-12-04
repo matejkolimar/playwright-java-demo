@@ -18,7 +18,7 @@ public class PetClinicSteps {
     }
 
     public PetClinicSteps createOwner(OwnerData owner) {
-        Allure.step("PetClinic: nový majiteľ " + owner.lastName(), () -> {
+        sk.demo.ui.core.Demo.step("PetClinic: nový majiteľ " + owner.lastName(), () -> {
             new OwnerFormPage(page).open().fill(owner).submit();
             OwnerDetailPage detail = new OwnerDetailPage(page);
             assertThat(detail.heading()).isVisible();
@@ -29,7 +29,7 @@ public class PetClinicSteps {
     }
 
     public PetClinicSteps addPet(String name, String birthDateIso, String type) {
-        Allure.step("PetClinic: pridať zviera " + name, () -> {
+        sk.demo.ui.core.Demo.step("PetClinic: pridať zviera " + name, () -> {
             new OwnerDetailPage(page).addNewPet();
             new PetFormPage(page).addPet(name, birthDateIso, type);
             assertThat(new OwnerDetailPage(page).pet(name)).containsText(type);
@@ -38,7 +38,7 @@ public class PetClinicSteps {
     }
 
     public PetClinicSteps addVisit(String petName, String description) {
-        Allure.step("PetClinic: návšteva pre " + petName, () -> {
+        sk.demo.ui.core.Demo.step("PetClinic: návšteva pre " + petName, () -> {
             new OwnerDetailPage(page).addVisitFor(petName);
             new VisitFormPage(page).addVisit(description);
             assertThat(new OwnerDetailPage(page).visitsOf(petName)).containsText(description);
@@ -48,7 +48,7 @@ public class PetClinicSteps {
 
     public PetClinicSteps findOwnerAndSeePet(String petName) {
         OwnerData owner = ctx.get(ScenarioContext.Key.OWNER, OwnerData.class);
-        Allure.step("PetClinic: nájsť majiteľa cez vyhľadávanie", () -> {
+        sk.demo.ui.core.Demo.step("PetClinic: nájsť majiteľa cez vyhľadávanie", () -> {
             new FindOwnersPage(page).open().search(owner.lastName());
             OwnerDetailPage detail = new OwnerDetailPage(page); // single hit redirects straight to detail
             assertThat(detail.heading()).isVisible();

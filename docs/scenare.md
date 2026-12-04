@@ -9,13 +9,15 @@ Prehľad scenárov, ktoré demo pokrýva. Každý má ID, aby sa naň dalo odkaz
 | OFB-03 | Zákazník založený v back-office sa prihlási do e-shopu | OFBiz Party Manager + e-shop | cross-app, regression | áno | `NewCustomerCrossAppTest` |
 | OFB-04 | Prihlásenie neexistujúceho používateľa (back-office aj e-shop) | OFBiz | negative | áno | `LoginNegativeTest` |
 | OFB-05 | Zrušená objednávka má v e-shope stav Cancelled | OFBiz Order Manager + e-shop | cross-app | nie, zatiaľ manuálne | – |
-| DSK-01 | Objednávka z e-shopu, dispečing v desktope, kontrola v back-office | OFBiz e-shop + desktop (Forms stand-in) + Order Manager | cross-app, desktop | áno | `OrderDesktopCrossAppTest` |
-| DSK-02 | Neexistujúca objednávka a Save bez záznamu v desktope | desktop (Forms stand-in) | negative, desktop | áno | `DesktopValidationTest` |
+| DSK-01 | Od objednávky v e-shope po naplánovanú dodávku (web, desktop, moduly) | OFBiz e-shop + desktop (Forms stand-in) + web moduly + Order Manager | cross-app, desktop | áno | `OrderToDeliveryCrossAppTest` |
+| DSK-02 | FRM hlášky: prázdny dopyt, neexistujúca objednávka, Uložiť bez zmien | desktop (Forms stand-in) | negative, desktop | áno | `DesktopValidationTest` |
+| DSK-03 | Schválenie je zamietnuté, kým riadok nemá záznam o certifikácii z webového modulu | e-shop + desktop + web modul | cross-app, negative | áno | `ApprovalRuleCrossAppTest` |
+| DSK-04 | Back-office ukazuje dátum doručenia ešte pred naplánovaním (zámerne padá) | e-shop + desktop + modul + Order Manager | demo-failure | áno, len na ukážku pádu | `FailingDemoTest` |
 | PC-01 | Majiteľ, zviera a návšteva, potom nájdenie cez vyhľadávanie | PetClinic | smoke | áno | `OwnerPetVisitTest` |
 | PC-02 | Formulár majiteľa ukáže chyby pri zlých údajoch | PetClinic | negative | áno | `OwnerValidationTest` |
 | PC-03 | Hľadanie neexistujúceho majiteľa | PetClinic | negative | áno | `OwnerValidationTest` |
 
-Automatizovaných je 9 z 10. Tagy (`smoke`, `regression`, `negative`, `cross-app`, `ofbiz`, `petclinic`, `desktop`) sú priamo v kóde, takže sa dá spustiť len časť, napr. `./mvnw test -Dgroups=smoke`.
+Automatizovaných je 11 z 12 (DSK-04 beží len na požiadanie). Tagy (`smoke`, `regression`, `negative`, `cross-app`, `ofbiz`, `petclinic`, `desktop`, `demo-failure`) sú priamo v kóde, takže sa dá spustiť len časť, napr. `./mvnw test -Dgroups=smoke`.
 
 Prostredia:
 
@@ -25,6 +27,7 @@ Prostredia:
 - OFBiz verejné demo (`-Dofbiz.env=public`): https://demo-stable.ofbiz.apache.org/ecommerce/control/main a /ordermgr/control/main (koreň domény vracia 404, preto vždy celé URL)
 - PetClinic: lokálne na http://localhost:8081 (`scripts/start-petclinic.sh`)
 - Desktop app (Forms stand-in): spúšťa ju test sám, číta a zapisuje do databázy lokálneho OFBiz cez `jdbc:derby://localhost:1527/ofbiz`. S verejným demom nejde, tam sa DSK testy preskočia.
+- Web moduly (vlastné Java moduly v štýle TSM, `sk.demo.modules`): štartuje ich test sám v tej istej JVM na http://localhost:8090 (`modules.url`). Pracujú nad tou istou databázou ako desktop app.
 
 ---
 
@@ -116,9 +119,9 @@ Očakávaný výsledok: stav objednávky je Cancelled v oboch aplikáciách.
 
 Prečo zatiaľ nie je automatizovaný: na verejnom deme by sme rušili objednávky, ktoré môžu patriť iným ľuďom. S lokálnym OFBiz to už nehrozí, ostáva preskúmať ešte jedno potvrdenie pri zrušení. Je to dobrý kandidát na ďalší krok.
 
-## DSK-01 Objednávka z e-shopu, dispečing v desktope, kontrola v back-office
+## DSK-01 Od objednávky v e-shope po naplánovanú dodávku
 
-Cieľ: tok web → desktop → web, teda to, čo nás čaká s EBS: objednávka vznikne na webe, niekto ju spracuje vo Forms obrazovke a výsledok sa kontroluje znova na webe. Desktop app tu hrá Oracle Forms (viď [architektúra](architektura.md#oracle-forms-a-desktop-stand-in)).
+Cieľ: dlhý tok cez viac systémov, ktorý sa drží poradia z reálneho projektu: web → desktop → web modul → desktop → web modul → desktop → web modul → desktop → web. Desktop app tu hrá Oracle Forms (viď [architektúra](architektura.md#oracle-forms-a-desktop-stand-in)), web moduly hrajú naše Java/Spring moduly.
 
 Predpoklady:
 - lokálny OFBiz beží (`scripts/start-ofbiz.sh`), port 1527 je otvorený
@@ -127,32 +130,62 @@ Predpoklady:
 
 Kroky:
 1. E-shop: DemoCustomer objedná Round Gizmo (rovnako ako OFB-01). Číslo objednávky ide do `ScenarioContext`.
-2. Desktop: do poľa Order No. zadať číslo objednávky a stlačiť F8 (Execute Query).
-3. Skontrolovať, že sa načítal zákazník DemoCustomer a stav Created, v stavovom riadku „Record: 1/1“.
-4. Kliknúť na tlačidlo „…“ pri poli Warehouse (LOV), do filtra napísať „Web Store“, Enter, vybrať jediný riadok, OK.
-5. Delivery date: dnes + 3 dni vo formáte YYYY-MM-DD.
-6. Dispatch note: text s diakritikou a časovou značkou, aby bol unikátny.
-7. Save (Ctrl+S).
-8. Back-office: otvoriť detail objednávky.
+2. Desktop: v Navigátore otvoriť „Objednávky odberateľov“, F11 (zadať dopyt), číslo objednávky, Ctrl+F11 (vykonať dopyt). Skontrolovať zákazníka, stav „Vytvorená“, jeden riadok v mriežke a „Záznam: 1/1“.
+3. Desktop: sklad z LOV („Web Store“), požadovaný dátum priamo v mriežke, „Údaje riadku...“ (uvoľniť do logistiky: Áno, priorita, týždeň, dopravca a typ dopravy z LOV, miesto nakládky), Ctrl+S.
+4. Modul certifikácie (web): záznam o certifikácii pre riadok 1, uložiť.
+5. Desktop: Schváliť. Stav sa zmení na „Schválená“.
+6. Desktop: Súbor, Zmeniť oprávnenie, „Logistika – Plánovanie“. Požiadavky, odoslať program „DEMO – Generuj plánované dodávky“ s parametrami, počkať na stav „Dokončené“ (beží na pozadí, tabuľka sa obnovuje tlačidlom).
+7. Modul plánovania (web): plánovaná dodávka je v zozname, v stave „neplánovaná“. Harmonogram na vybraný deň ešte nemá sloty.
+8. Desktop: odoslať „DEMO – Generuj sloty“ a počkať na dokončenie.
+9. Modul plánovania (web): v harmonograme vybrať dodávku (radio), kliknúť na voľný slot 16:00. Modul ukáže potvrdenie a detail dodávky ukáže stav „naplánovaná“, slot a dopravcu.
+10. Desktop: oprávnenie späť na „Predaj“, v objednávke záložka „Referenčné doklady“ ukazuje naplánovanú dodávku.
+11. Back-office: detail objednávky.
 
 Očakávaný výsledok:
-- desktop ukáže „FRM-40400: Transaction complete: 1 records applied and saved.“
-- v back-office je pri ship group „Estimated Delivery Date“ nastavený na zadaný dátum (formát „Dec 9, 2026“)
-- v sekcii Notes je naša poznámka ako „Internal Note (Not Printed)“
+- desktop po uložení ukáže „FRM-40400: Transakcia dokončená: použitých a uložených záznamov: 1.“
+- modul certifikácie ukáže „Všetky zmeny v dokladoch boli úspešne uložené“
+- v back-office je objednávka „Approved“, „Estimated Delivery Date“ je deň slotu (formát „Dec 9, 2026“) a v Notes je interná poznámka s číslom dodávky, slotom a dopravcom
 
-Poznámka: screenshoty desktop okna (načítané, pred uložením, uložené) sú v Allure reporte pri jednotlivých krokoch.
+Poznámka: screenshoty desktop okna sú v Allure reporte pri jednotlivých krokoch. Dáta medzi systémami sa posúvajú cez `ScenarioContext` (číslo objednávky, číslo plánovanej dodávky) a cez zdieľanú databázu (tabuľky `XXD_*`).
 
-## DSK-02 Neexistujúca objednávka a Save bez záznamu
+## DSK-02 FRM hlášky v desktop aplikácii
 
 Cieľ: chybové hlášky Forms obrazovky. V reálnych Forms sa testuje práve toto: FRM hlášky v stavovom riadku.
 
 Kroky:
-1. Desktop: Order No. = NOPE404, F8.
-2. Save bez načítaného záznamu.
+1. Desktop: otvoriť Objednávky, F11 a hneď Ctrl+F11 s prázdnym číslom objednávky.
+2. Dopyt na číslo NOPE404.
+3. Uložiť bez zmien.
 
 Očakávaný výsledok:
-- po kroku 1: „FRM-40350: Query caused no records to be retrieved.“, „Record: 0/0“, prázdny stav
-- po kroku 2: „FRM-40401: No changes to save.“
+- po kroku 1: „FRM-40202: Pole musí byť vyplnené.“
+- po kroku 2: „FRM-40350: Dopyt nevrátil žiadne záznamy.“, „Záznam: 0/0“, prázdny stav
+- po kroku 3: „FRM-40401: Žiadne zmeny na uloženie.“
+
+## DSK-03 Schválenie potrebuje záznam o certifikácii z webového modulu
+
+Cieľ: pravidlo, ktoré prechádza cez dva systémy. Riadok uvoľnený do logistiky sa nedá schváliť, kým v module certifikácie nie je záznam. Presne takéto väzby medzi desktopom a webom sa na projekte ťažko hľadajú ručne.
+
+Kroky:
+1. E-shop: objednávka Round Gizmo.
+2. Desktop: načítať objednávku, sklad z LOV, uvoľniť riadok do logistiky, uložiť.
+3. Desktop: Schváliť.
+4. Modul certifikácie: pridať záznam o certifikácii.
+5. Desktop: Schváliť znova.
+
+Očakávaný výsledok:
+- po kroku 3: „FRM-40735: Riadok 00001 ide do logistiky, ale nemá záznam o certifikácii...“, stav ostane „Vytvorená“
+- po kroku 5: „Objednávka ... bola schválená.“, stav „Schválená“
+
+## DSK-04 Zámerne padajúci test (ukážka reportu)
+
+Cieľ: ukázať, čo report zachytí pri páde. Test po schválení čaká v back-office dátum doručenia, ktorý ešte nikto nenastavil (nastaví ho až plánovací modul). Padne na assertion a v Allure ostane screenshot prehliadača, Playwright trace, video a screenshot desktop okna.
+
+V bežných behoch je vylúčený tagom `demo-failure` (`excludedGroups` v `pom.xml`). Spustí sa takto:
+
+```bash
+./mvnw test -Dgroups=demo-failure -DexcludedGroups=none -Dretries=0
+```
 
 ## PC-01 Majiteľ, zviera a návšteva, potom nájdenie cez vyhľadávanie
 

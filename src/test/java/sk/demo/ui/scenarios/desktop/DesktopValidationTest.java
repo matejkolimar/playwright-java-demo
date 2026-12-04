@@ -7,15 +7,17 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @Epic("Desktop (Forms stand-in)")
-@Feature("Dispečing objednávok")
+@Feature("Hlášky formulára")
 @Tag("desktop") @Tag("negative")
 class DesktopValidationTest extends DesktopBase {
 
     @Test
-    @DisplayName("DSK-02 Neexistujúca objednávka a Save bez záznamu")
-    void unknownOrderAndEmptySave() {
+    @DisplayName("DSK-02 Hlášky FRM: prázdny dopyt, neexistujúca objednávka, uloženie bez zmien")
+    void frmMessages() {
         desktopSteps
+                .openOrdersForm()
+                .emptyQueryIsRejected()
                 .unknownOrderShowsNoRecords("NOPE404")
-                .saveWithoutQueryIsRejected();
+                .saveWithoutChangesIsRejected();
     }
 }

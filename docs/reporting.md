@@ -8,11 +8,13 @@
 | Allure výsledky | `target/allure-results/` | surové dáta, z nich sa report generuje |
 | Surefire XML/TXT | `target/surefire-reports/` | JUnit XML pre CI (Jenkins, GitLab, GitHub) |
 | Artefakty pri páde | `target/test-results/<Trieda>_<metóda>/` | `actorN-failure.png`, `actorN-trace.zip`, `actorN-video.webm`, pri desktop testoch aj `desktop-failure.png` |
-| Screenshoty desktop appky | `target/test-results/desktop/<Trieda>_<metóda>/` | okno po každom dôležitom kroku (načítané, pred uložením, uložené), aj pri úspechu |
+| Screenshoty desktop appky | `target/test-results/desktop/<Trieda>_<metóda>/` | okno po každom dôležitom kroku (načítaná objednávka, údaje riadku, uložené, schválené, požiadavka dokončená), aj pri úspechu |
 
 Pri páde sa screenshot, trace aj video priložia aj priamo do Allure k danému testu. `actor1` je hlavná stránka testu, `actor2` druhý kontext (napr. admin v back-office).
 
 Desktop screenshoty sú v Allure priamo pri krokoch DSK testov, takže je vidieť, čo bolo v okne pred uložením a akú hlášku ukázal stavový riadok. Okno sa kreslí do obrázka z Javy, nie fotením obrazovky, takže to funguje aj na Xvfb v CI.
+
+Na ukážku, čo report zachytí pri páde, slúži DSK-04. Padá zámerne a bežne je vylúčený (`./mvnw test -Dgroups=demo-failure -DexcludedGroups=none -Dretries=0`). V reporte potom ostane screenshot prehliadača, trace, video aj screenshot desktop okna.
 
 Allure je zadarmo (Apache 2.0), beží headless a výsledný report je jeden HTML súbor, ktorý sa otvorí aj bez servera.
 

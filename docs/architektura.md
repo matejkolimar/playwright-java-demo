@@ -72,18 +72,37 @@ Heslá do reálnych prostredí patria do env premenných alebo GitHub Secrets, n
 
 ## Oracle Forms a desktop stand-in
 
-Na projekte je medzi webovými časťami EBS aj Oracle Forms, teda „medzikus“, ktorý nie je HTML. Playwright ho nevidí. Aby demo ukázalo celý tok, je v repozitári malá Java Swing aplikácia `sk.demo.desktop.OrdersDesktopApp`, ktorá sa správa ako Forms obrazovka:
+Na projekte je medzi webovými časťami EBS aj Oracle Forms, teda „medzikus“, ktorý nie je HTML. Playwright ho nevidí. Aby demo ukázalo celý tok, je v repozitári Java Swing aplikácia `sk.demo.forms.FormsMain`, ktorá sa pozerá a správa podobne ako Forms obrazovky z projektu. Dáta aj názvy sú vymyslené, nič nie je skopírované zo zákazníckych obrazoviek.
 
-- bloky a položky pomenované ako vo Forms (`ORDER.ORDER_ID`, `ORDER.STATUS`, `TOOLBAR.SAVE`, ...)
-- F8 Execute Query, F9 / tlačidlo „…“ otvorí LOV, Ctrl+S Save
-- stavový riadok s FRM hláškami a „Record: 1/1“
-- zapisuje priamo do databázy OFBiz (Derby cez JDBC), tak ako Forms zapisujú priamo do EBS databázy
+Čo v nej je:
 
-Testy ju ovládajú cez AssertJ Swing. Jediná trieda, ktorá pozná názvy komponentov, je `OrdersDesktopDriver`, teda rovnaká úloha ako page object na webe. Nad ním sú `DesktopSteps` a scenár, ktorý skladá web aj desktop kroky v jednom teste (DSK-01).
+- hlavné okno s menu (Súbor, Upraviť, Dopyt, Akcie, Okno, Pomoc), toolbar, plocha s vnútornými oknami a stavový riadok s FRM hláškami a „Záznam: 1/1“
+- Navigátor so zoznamom funkcií podľa oprávnenia. „Zmeniť oprávnenie“ (LOV) prepne medzi „Predaj – Superpoužívateľ“ a „Logistika – Plánovanie“ a zoznam funkcií sa zmení
+- formulár „Objednávky odberateľov“: hlavička (polia žlté, sivé a biele podľa režimu), mriežka riadkov s editovateľným stĺpcom, záložky, LOV na sklad, dialóg „Údaje riadku“ (flexfield) s ďalšími LOV, tlačidlo Schváliť
+- formulár „Požiadavky“: odoslanie programu s parametrami, tabuľka požiadaviek, ktorá sa obnovuje ručne, a fáza Čakajúce → Beží → Dokončené, ktorú robí vlákno na pozadí
+- F11 zadať dopyt, Ctrl+F11 vykonať dopyt, Ctrl+S uložiť, FRM hlášky ako `FRM-40350`, `FRM-40400`, `FRM-40735`
+- zapisuje priamo do databázy OFBiz (Derby cez JDBC), tak ako Forms zapisujú priamo do EBS databázy. Vlastné tabuľky majú prefix `XXD_` (v EBS by to bolo `XXENG_` a podobne)
+
+Druhá polovica toku sú web moduly `sk.demo.modules` (JDK `HttpServer`, port 8090): modul certifikácie (doklady, záznamy o certifikácii) a modul plánovania (zoznam plánovaných dodávok, harmonogram so slotmi, detail). Majú tmavomodrú hlavičku, záložky a hlášky v štýle našich Java modulov. Pracujú nad tou istou databázou ako desktop app a OFBiz.
+
+Testy desktop app ovládajú cez AssertJ Swing. Jediná trieda, ktorá pozná názvy komponentov, je `FormsDriver`, teda rovnaká úloha ako page object na webe. Nad ním sú `DesktopSteps` a scenár, ktorý skladá web aj desktop kroky v jednom teste (DSK-01). Web moduly majú vlastné page objecty v `pages/modules/` a `ModuleSteps`.
+
+Ako sa tok z projektu premieta do dema:
+
+| Reálny tok (poradie obrazoviek) | Demo |
+|---------------------------------|------|
+| web: vznikne objednávka | e-shop OFBiz |
+| Forms: dopyt na doklad, LOV, riadky, „Údaje riadku“, uložiť | formulár Objednávky |
+| web modul: záznam o certifikácii | modul certifikácie |
+| Forms: schváliť (pravidlo, ktoré závisí od webu) | tlačidlo Schváliť, `FRM-40735` |
+| Forms: zmena oprávnenia, súbežné požiadavky | Navigátor, formulár Požiadavky |
+| web modul: zoznam plánovaných dodávok, harmonogram so slotmi | modul plánovania |
+| Forms: doklad ukazuje výsledok | záložka Referenčné doklady |
+| web: kontrola v základnej aplikácii | OFBiz back-office |
 
 Úprimne k tomu, čo to dokazuje a čo nie:
 
-- Ukazuje to cross-app tok (web → desktop → web), zdieľanie dát cez `ScenarioContext` a to, ako oddeliť driver vrstvu od krokov a scenárov.
+- Ukazuje to cross-app tok (web → desktop → web modul → desktop → ...), zdieľanie dát cez `ScenarioContext` a to, ako oddeliť driver vrstvu od krokov a scenárov.
 - Nedokazuje to kompatibilitu s Oracle Forms. Swing aplikácia je naša, takže AssertJ Swing sa do nej dostane cez Java objekty v tom istom JVM. Reálne Forms bežia ako samostatný proces (Java Web Start alebo FSAL, Forms Standalone Launcher) a ich komponenty nie sú bežné Swing komponenty, ktoré by sa dali nájsť podľa mena.
 
 Čo bude pri reálnych Forms pravdepodobne treba:
@@ -92,5 +111,5 @@ Testy ju ovládajú cez AssertJ Swing. Jediná trieda, ktorá pozná názvy komp
 - SikuliX alebo jeho fork OculiX. Rozpoznávanie obrázkov a OCR na obrazovke. Funguje s čímkoľvek, ale je citlivé na rozlíšenie, tému a fonty.
 - TestComplete (platený). Má priamu podporu Oracle Forms a Java aplikácií, rieši to za nás, ale stojí licencie.
 
-Ktorá z týchto ciest sa ujme, treba skúsiť na reálnej Forms obrazovke z projektu. Dobrá správa: vďaka driver vrstve sa vymení len `OrdersDesktopDriver` (napríklad za JAB alebo SikuliX implementáciu), `DesktopSteps` a scenáre ostanú rovnaké. Accessible names sú v stand-in appke nastavené práve preto, aby sa dala skúsiť aj cez JAB.
+Ktorá z týchto ciest sa ujme, treba skúsiť na reálnej Forms obrazovke z projektu. Dobrá správa: vďaka driver vrstve sa vymení len `FormsDriver` (napríklad za JAB alebo SikuliX implementáciu), `DesktopSteps` a scenáre ostanú rovnaké. Accessible names sú v stand-in appke nastavené práve preto, aby sa dala skúsiť aj cez JAB.
 

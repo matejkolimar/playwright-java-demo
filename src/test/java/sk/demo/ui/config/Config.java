@@ -57,5 +57,6 @@ public final class Config {
         String host = java.net.URI.create(ofbizUrl()).getHost();
         return "localhost".equals(host) || "127.0.0.1".equals(host);
     }
+    public static String modulesUrl() { return get("modules.url").replaceAll("/+$", ""); }
     public static String petclinicUrl() { return get("petclinic.url"); }
 }

@@ -9,9 +9,10 @@ Testujeme tri veci:
   - back-office: https://localhost:8443/ordermgr/control/main (admin / ofbiz)
   - verejné demo https://demo-stable.ofbiz.apache.org ostáva ako voliteľná možnosť
 - Spring PetClinic, spustený lokálne (Spring Boot, ako naše interné moduly)
-- desktop aplikáciu v Swingu, ktorá hrá Oracle Forms („medzikus“). Číta a zapisuje do tej istej databázy ako lokálny OFBiz.
+- desktop aplikáciu v Swingu, ktorá sa tvári ako Oracle Forms („medzikus“): menu, Navigátor, formuláre s mriežkou, LOV, FRM hlášky. Číta a zapisuje do tej istej databázy ako lokálny OFBiz.
+- dva malé webové moduly (JDK HttpServer), ktoré hrajú naše Java/Spring moduly: certifikácia a plánovanie dodávok. Bežia nad tou istou databázou.
 
-Hlavné scenáre idú cez viac aplikácií. Zákazník objedná v e-shope, admin v back-office overí tú istú objednávku (OFB-01). V DSK-01 ju medzi tým ešte spracuje dispečer v desktop aplikácii a back-office musí ukázať, čo uložil. Číslo objednávky si testy posúvajú cez `ScenarioContext`.
+Hlavné scenáre idú cez viac aplikácií. Zákazník objedná v e-shope, admin v back-office overí tú istú objednávku (OFB-01). DSK-01 je dlhší tok podľa reálneho projektu: e-shop → desktop (objednávka, LOV, riadky) → web modul (certifikácia) → desktop (schváliť, požiadavky) → web modul (plánovanie, sloty) → desktop → back-office. Číslo objednávky a dodávky si testy posúvajú cez `ScenarioContext`.
 
 ## Stack
 
@@ -44,6 +45,7 @@ Užitočné prepínače:
 ./mvnw test -Dgroups=smoke                 # len smoke
 ./mvnw test -Dgroups=desktop               # len desktop scenáre
 ./mvnw test -Dtest=OrderCrossAppTest       # jeden test
+./mvnw test -Dgroups=demo-failure -DexcludedGroups=none -Dretries=0   # DSK-04, padá zámerne (ukážka reportu)
 ./mvnw test -Dheadless=false -Dslowmo.ms=300   # vidieť, čo robí
 ./mvnw test -Dretries=0                    # bez opakovania pri ladení
 ./mvnw test -Dofbiz.env=public             # proti verejnému demu (desktop testy sa preskočia)
@@ -90,15 +92,28 @@ Windows: najjednoduchšie je WSL2 (Ubuntu), tam fungujú skripty bez zmeny. Bez 
 
 Testy potom bežia normálne cez `mvnw.cmd test`. Desktop app sa na Windows otvorí na obrazovke, počas testu na ňu neklikaj.
 
-## Desktop app (Forms stand-in)
+## Desktop app (Forms stand-in) a web moduly
 
-Malá Swing aplikácia na dispečing objednávok: vyhľadanie objednávky (F8), stav, dátum doručenia, sklad z LOV (F9 alebo „…“), poznámka, Save (Ctrl+S) a stavový riadok s FRM hláškami. Testy ju spúšťajú samé. Ručne si ju pustíš takto (OFBiz musí bežať):
+Swing aplikácia, ktorá vzhľadom a správaním pripomína Oracle Forms: menu, toolbar, Navigátor podľa oprávnenia, formulár „Objednávky odberateľov“ (hlavička, mriežka riadkov, záložky, LOV, dialóg „Údaje riadku“, Schváliť), formulár „Požiadavky“ (odoslanie programu, fázy Čakajúce, Beží, Dokončené) a stavový riadok s FRM hláškami. Dáta a názvy sú vymyslené. Testy ju spúšťajú samé. Ručne si ju pustíš takto (OFBiz musí bežať):
 
 ```bash
-./mvnw -q compile exec:java -Dexec.mainClass=sk.demo.desktop.OrdersDesktopApp
+./mvnw -q compile exec:java -Dexec.mainClass=sk.demo.forms.FormsMain
+./mvnw -q compile exec:java -Dexec.mainClass=sk.demo.modules.ModulesApp   # moduly na http://localhost:8090/cert/doklady a /plan/dodavky
 ```
 
-Čo to ukazuje a čo nie, je popísané v [architektúre](docs/architektura.md#oracle-forms-a-desktop-stand-in). Skrátka: tok web → desktop → web a driver vrstvu áno, kompatibilitu s reálnymi Oracle Forms nie.
+Čo to ukazuje a čo nie, je popísané v [architektúre](docs/architektura.md#oracle-forms-a-desktop-stand-in). Skrátka: tok web → desktop → web modul → desktop a driver vrstvu áno, kompatibilitu s reálnymi Oracle Forms nie.
+
+## Video z behu testov
+
+Ak nechceš ukazovať test naživo (alebo sa niečo pokazí), dá sa nahrať na virtuálnom displeji, bez reálnej obrazovky:
+
+```bash
+scripts/record-demo.sh hero              # DSK-01, ~3 min, výstup videos/demo-hero.mp4
+scripts/record-demo.sh failure           # DSK-04, test, ktorý padá zámerne
+scripts/record-demo.sh report ok         # prechádzka po Allure reporte (po predošlom behu)
+```
+
+Skript spustí Xvfb a xfwm4, poskladá okná na jednu obrazovku 1920x1080 (prehliadač vľavo, Forms vpravo hore, zoznam krokov dole), nahráva cez ffmpeg a testy pustí s `-Ddemo.mode=true -Dheadless=false -Dslowmo.ms=400`. V demo režime sa zobrazuje kurzor, kliky sa zvýrazňujú a po každom kroku je krátka pauza. Treba `Xvfb`, `xfwm4`, `wmctrl` a `ffmpeg`. Rovnaké prepínače fungujú aj ručne na tvojom PC: `./mvnw test -Dtest=OrderToDeliveryCrossAppTest -Ddemo.mode=true -Dheadless=false -Dslowmo.ms=400`.
 
 ## Štruktúra
 
@@ -107,14 +122,18 @@ src/test/java/sk/demo/ui/
   scenarios/   testy, jeden scenár = jeden test (OFB-xx, DSK-xx, PC-xx)
   steps/       biznisové kroky, Allure steps
   pages/       page objects a komponenty, jediné miesto s lokátormi
-  desktop/     driver desktop appky (AssertJ Swing), jediné miesto s názvami komponentov
+  desktop/     FormsDriver (AssertJ Swing), jediné miesto s názvami komponentov desktop appky
+  demo/        pomôcky na nahrávanie (panel s krokmi, prechádzka po reporte)
   core/        BaseTest (fixtures), ScenarioContext, artefakty pri páde
   config/      Config
   data/        test data builders
-src/main/java/sk/demo/desktop/   desktop app (Forms stand-in)
+src/main/java/sk/demo/
+  forms/       desktop app (Forms stand-in), Swing
+  modules/     web moduly certifikácie a plánovania (JDK HttpServer)
+  shared/      prístup do databázy (JDBC) a logika nad tabuľkami OFBiz a XXD_*
 docs/          scenáre, architektúra, lokátory, reporting, best practices
 scripts/       OFBiz install/start/stop/reset, PetClinic start/stop, Allure report
-.github/       GitHub Actions workflow
+docs/ci/       GitHub Actions workflow (ui-tests.yml, treba ho presunúť do .github/workflows/)
 ```
 
 ## Dokumentácia

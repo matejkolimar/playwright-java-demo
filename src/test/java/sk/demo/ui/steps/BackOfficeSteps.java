@@ -16,11 +16,12 @@ public class BackOfficeSteps {
     public BackOfficeSteps(Page page, ScenarioContext ctx) {
         this.page = page;
         this.ctx = ctx;
+        sk.demo.ui.core.Demo.registerFront("Back-office", page::bringToFront);
     }
 
     public BackOfficeSteps verifyOrderFromShop(String productId, String customerPartyId) {
         String orderId = ctx.get(ScenarioContext.Key.ORDER_ID, String.class);
-        Allure.step("Back-office: objednávka " + orderId + " existuje a sedí", () -> {
+        sk.demo.ui.core.Demo.step("Back-office: objednávka " + orderId + " existuje a sedí", () -> {
             OrderViewPage order = new OrderViewPage(page).open(orderId);
             assertThat(order.title(orderId)).isVisible();
             assertThat(order.status()).containsText("Created");
@@ -30,23 +31,42 @@ public class BackOfficeSteps {
         return this;
     }
 
-    /** Checks what the desktop app wrote straight into the DB: the web back-office has to show it. */
-    public BackOfficeSteps verifyDesktopDispatch(java.time.LocalDate deliveryDate, String note) {
+    /**
+     * Final check of the long flow: the order approved in the desktop app and scheduled in the planning module
+     * shows status Approved, the slot date as estimated delivery date and an internal note with the delivery id.
+     */
+    public BackOfficeSteps verifyApprovedAndScheduled(String planId, java.time.LocalDate slotDate, String slotTime, String carrier) {
         String orderId = ctx.get(ScenarioContext.Key.ORDER_ID, String.class);
-        // OFBiz formats dates by the user's locale; admin has en_US -> "Dec 9, 2026"
-        String shown = deliveryDate.format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", java.util.Locale.US));
-        Allure.step("Back-office: objednávka " + orderId + " má dátum doručenia " + shown + " a poznámku z desktopu", () -> {
+        sk.demo.ui.core.Demo.step("Back-office: objednávka " + orderId + " je Approved, dodávka " + planId + " naplánovaná na " + slotDate + " " + slotTime, () -> {
             OrderViewPage order = new OrderViewPage(page).open(orderId);
             assertThat(order.title(orderId)).isVisible();
-            assertThat(order.estimatedDeliveryDate()).hasText(shown);
-            assertThat(order.notesSection()).containsText(note);
+            assertThat(order.status()).containsText("Approved");
+            assertThat(order.estimatedDeliveryDate()).hasText(usDate(slotDate)); // OFBiz formats by the user's locale (en_US)
+            assertThat(order.notesSection()).containsText(planId);
+            assertThat(order.notesSection()).containsText(slotDate + " " + slotTime);
+            assertThat(order.notesSection()).containsText(carrier);
             assertThat(order.notesSection()).containsText("Internal Note");
         });
         return this;
     }
 
+    /** Used by the deliberately failing demo test: expects a delivery date that nobody has set yet. */
+    public BackOfficeSteps verifyApprovedWithDeliveryDate(java.time.LocalDate expected) {
+        String orderId = ctx.get(ScenarioContext.Key.ORDER_ID, String.class);
+        sk.demo.ui.core.Demo.step("Back-office: objednávka " + orderId + " je Approved a má dátum doručenia " + expected, () -> {
+            OrderViewPage order = new OrderViewPage(page).open(orderId);
+            assertThat(order.status()).containsText("Approved");
+            assertThat(order.estimatedDeliveryDate()).hasText(usDate(expected));
+        });
+        return this;
+    }
+
+    private static String usDate(java.time.LocalDate d) {
+        return d.format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", java.util.Locale.US));
+    }
+
     public BackOfficeSteps findPartyByLastName(String lastName, int minRows) {
-        Allure.step("Back-office: hľadať zákazníka podľa priezviska '" + lastName + "'", () -> {
+        sk.demo.ui.core.Demo.step("Back-office: hľadať zákazníka podľa priezviska '" + lastName + "'", () -> {
             FindPartyPage find = new FindPartyPage(page).open().searchByLastName(lastName);
             assertThat(find.resultRows().first()).isVisible();
             org.assertj.core.api.Assertions.assertThat(find.resultRows().count()).isGreaterThanOrEqualTo(minRows);
@@ -55,13 +75,13 @@ public class BackOfficeSteps {
     }
 
     public BackOfficeSteps partyRowShouldShow(String lastName, String expectedText) {
-        Allure.step("Back-office: vo výsledkoch je '" + expectedText + "'", () ->
+        sk.demo.ui.core.Demo.step("Back-office: vo výsledkoch je '" + expectedText + "'", () ->
                 assertThat(new FindPartyPage(page).row(lastName).first()).containsText(expectedText));
         return this;
     }
 
     public BackOfficeSteps createCustomer(CustomerData customer) {
-        Allure.step("Back-office: vytvoriť zákazníka " + customer.fullName() + " (login " + customer.username() + ")", () -> {
+        sk.demo.ui.core.Demo.step("Back-office: vytvoriť zákazníka " + customer.fullName() + " (login " + customer.username() + ")", () -> {
             new NewCustomerPage(page).open().fill(customer).save();
             ctx.put(ScenarioContext.Key.CUSTOMER, customer);
         });
@@ -70,7 +90,7 @@ public class BackOfficeSteps {
 
     public void loginShouldFail(String user, String wrongPassword) {
         // NON-existing user on purpose, see ShopSteps#loginShouldFail (account lockout)
-        Allure.step("Back-office: prihlásenie neexistujúceho používateľa " + user, () -> {
+        sk.demo.ui.core.Demo.step("Back-office: prihlásenie neexistujúceho používateľa " + user, () -> {
             BackOfficeLoginPage login = new BackOfficeLoginPage(page).open("partymgr");
             login.loginAs(user, wrongPassword);
             assertThat(login.loginButton()).isVisible();

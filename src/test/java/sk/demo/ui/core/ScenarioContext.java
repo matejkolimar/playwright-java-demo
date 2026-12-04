@@ -8,7 +8,7 @@ import java.util.Map;
  * e.g. the order number created in the e-shop and verified in the back-office.
  */
 public class ScenarioContext {
-    public enum Key { ORDER_ID, CUSTOMER, OWNER }
+    public enum Key { ORDER_ID, CUSTOMER, OWNER, PLAN_ID, SLOT_DATE, SLOT_TIME, REQUIRED_DATE, CARRIER }
 
     private final Map<Key, Object> values = new HashMap<>();
 

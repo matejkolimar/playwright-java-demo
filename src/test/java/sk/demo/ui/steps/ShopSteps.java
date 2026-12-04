@@ -16,6 +16,7 @@ public class ShopSteps {
     public ShopSteps(Page page, ScenarioContext ctx) {
         this.page = page;
         this.ctx = ctx;
+        sk.demo.ui.core.Demo.registerFront("E-shop", page::bringToFront);
     }
 
     public ShopSteps loginAsDemoCustomer() {
@@ -23,7 +24,7 @@ public class ShopSteps {
     }
 
     public ShopSteps loginAs(String user, String password, String expectedName) {
-        Allure.step("E-shop: prihlásenie ako " + user, () -> {
+        sk.demo.ui.core.Demo.step("E-shop: prihlásenie ako " + user, () -> {
             ShopLoginPage login = new ShopLoginPage(page).open();
             login.loginAs(user, password);
             failFastIfAccountLocked(login);
@@ -42,7 +43,7 @@ public class ShopSteps {
     }
 
     public ShopSteps addProductToCart(String seoPath, String productId) {
-        Allure.step("E-shop: pridať " + productId + " do košíka", () -> {
+        sk.demo.ui.core.Demo.step("E-shop: pridať " + productId + " do košíka", () -> {
             new ProductPage(page).open(seoPath).addToCart();
             CartPage cart = new CartPage(page).open();
             assertThat(cart.line(productId)).isVisible();
@@ -52,7 +53,7 @@ public class ShopSteps {
 
     /** Address -> shipping -> payment -> review -> submit. Stores the order number in ScenarioContext. */
     public ShopSteps checkoutWithOfflinePayment() {
-        Allure.step("E-shop: checkout (UPS Ground, platba offline) a odoslanie objednávky", () -> {
+        sk.demo.ui.core.Demo.step("E-shop: checkout (UPS Ground, platba offline) a odoslanie objednávky", () -> {
             CheckoutPage checkout = new CartPage(page).checkout();
             assertThat(checkout.addressStep()).isVisible();
             checkout.next();
@@ -75,7 +76,7 @@ public class ShopSteps {
      * which then breaks every other test that uses it (we hit this on the shared demo).
      */
     public void loginShouldFail(String user, String password) {
-        Allure.step("E-shop: prihlásenie neexistujúceho používateľa " + user, () -> {
+        sk.demo.ui.core.Demo.step("E-shop: prihlásenie neexistujúceho používateľa " + user, () -> {
             ShopLoginPage login = new ShopLoginPage(page).open();
             login.loginAs(user, password);
             assertThat(login.errorMessage()).containsText("The Following Errors Occurred");
