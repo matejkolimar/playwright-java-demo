@@ -35,5 +35,7 @@ if [ "${1:-}" = "serve" ]; then
   exec "${ALLURE_HOME}/bin/allure" serve "${RESULTS}"
 fi
 
-"${ALLURE_HOME}/bin/allure" generate "${RESULTS}" -o "${REPORT}" --clean --single-file
+# single file opens without a server (local use); CI sets ALLURE_SINGLE_FILE=0 for Pages, because it keeps the history folder
+if [ "${ALLURE_SINGLE_FILE:-1}" = "1" ]; then SINGLE="--single-file"; else SINGLE=""; fi
+"${ALLURE_HOME}/bin/allure" generate "${RESULTS}" -o "${REPORT}" --clean ${SINGLE}
 echo "Report: ${REPORT}/index.html"

@@ -65,7 +65,7 @@ Pri páde sa uloží všetko, pri úspechu nič (šetrí miesto a čas). Viac v 
 
 - Playwright objekty nie sú thread-safe. Jeden Playwright na vlákno (u nás na testovú triedu).
 - V CI headless, browsery cachované, `install --with-deps` doinštaluje systémové knižnice.
-- Workflow: [docs/ci/ui-tests.yml](ci/ui-tests.yml) (do `.github/workflows/` ho treba dať s tokenom, ktorý má scope `workflow`). Beží na push, PR, ručne (s výberom tagov a prostredia local/public) a ráno v pracovné dni. Defaultne si na runneri postaví vlastný OFBiz (Java 17, inštalácia je v cache, takže od druhého behu len reset a štart) a testy pustí pod `xvfb-run`, aby mala desktop app displej. Allure report ide ako artifact. Trace a videá sa nahrajú len pri páde.
+- Workflow: [.github/workflows/ui-tests.yml](../.github/workflows/ui-tests.yml). Beží na push, PR, ručne (s výberom tagov a prostredia local/public) a ráno v pracovné dni. Defaultne si na runneri postaví vlastný OFBiz (Java 17, inštalácia je v cache, takže od druhého behu len reset a štart) a testy pustí pod `xvfb-run`, aby mala desktop app displej. Allure report ide ako artifact. Trace a videá sa nahrajú len pri páde.
 
 ## Verzie
 

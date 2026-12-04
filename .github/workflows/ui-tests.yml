@@ -1,0 +1,148 @@
+name: UI tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      groups:
+        description: "JUnit tags, e.g. smoke | desktop | ofbiz & !cross-app (empty = all)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "0 5 * * 1-5"   # weekdays 05:00 UTC
+
+concurrency:
+  group: ui-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # JDK 17 for OFBiz (JAVA_HOME_17_X64), JDK 21 for the tests (the last one listed is the default)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+          cache: maven
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pom.xml') }}
+
+      - name: Cache PetClinic build
+        uses: actions/cache@v4
+        with:
+          path: .petclinic
+          key: petclinic-${{ runner.os }}-v1
+
+      # OFBiz is downloaded, built and loaded with demo data only when this cache misses (a few minutes).
+      # Later runs restore the install and the DB snapshot in seconds.
+      - name: Restore OFBiz install (incl. demo data snapshot)
+        id: ofbiz-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .ofbiz
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ofbiz-${{ runner.os }}-24.09.09-${{ hashFiles('scripts/install-ofbiz.sh', 'scripts/ofbiz-env.sh') }}
+
+      - name: Install OFBiz (cache miss only)
+        if: steps.ofbiz-cache.outputs.cache-hit != 'true'
+        run: scripts/install-ofbiz.sh
+        env:
+          OFBIZ_JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+
+      - name: Save OFBiz install to cache
+        if: steps.ofbiz-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .ofbiz
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.ofbiz-cache.outputs.cache-primary-key }}
+
+      - name: Start OFBiz with fresh demo data
+        run: scripts/reset-ofbiz.sh
+        env:
+          OFBIZ_JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+
+      - name: Start PetClinic
+        run: scripts/start-petclinic.sh
+
+      - name: Install Chromium + system deps
+        run: ./mvnw -B -q test-compile exec:java -Dexec.args="install --with-deps chromium"
+
+      # xvfb = virtual display for the Swing app (AssertJ Swing). DSK-04 (fails on purpose) is excluded by default.
+      - name: Run tests
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" ./mvnw -B test -Dgroups="${{ github.event.inputs.groups }}"
+
+      # Allure report with history: the trend files of the last published report are fetched from Pages.
+      - name: Previous report history
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p target/allure-results/history
+          base="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/history"
+          for f in history.json history-trend.json duration-trend.json retry-trend.json categories-trend.json; do
+            curl -fsSL "$base/$f" -o "target/allure-results/history/$f" || rm -f "target/allure-results/history/$f"
+          done
+
+      - name: Build Allure report
+        if: always()
+        run: ALLURE_SINGLE_FILE=0 scripts/report.sh
+
+      - name: Upload report for Pages
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/allure-report
+
+      - name: Upload report (artifact, also for pull requests)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: target/allure-report
+          retention-days: 14
+
+      - name: Upload traces, videos, screenshots (failures only)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            target/test-results
+            target/surefire-reports
+            .ofbiz/ofbiz.log
+            .petclinic/petclinic.log
+          retention-days: 14
+
+  # Publishes the report of the run to GitHub Pages (not for pull requests)
+  pages:
+    needs: test
+    if: always() && github.event_name != 'pull_request' && needs.test.result != 'skipped' && needs.test.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

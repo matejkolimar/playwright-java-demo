@@ -1,5 +1,8 @@
 # playwright-java-demo
 
+[![UI tests](https://github.com/matejkolimar/playwright-java-demo/actions/workflows/ui-tests.yml/badge.svg)](https://github.com/matejkolimar/playwright-java-demo/actions/workflows/ui-tests.yml)
+[Allure report z posledného behu na main](https://matejkolimar.github.io/playwright-java-demo/)
+
 Ukážka automatizovaných UI testov v Playwright for Java na open-source Java aplikáciách, ktoré si spustíš u seba. Slúži ako vzor pre projekt, kde budeme testovať Oracle EBS (HTML časti), vlastné Java/Spring moduly a Oracle APEX len cez UI.
 
 Testujeme tri veci:
@@ -133,7 +136,7 @@ src/main/java/sk/demo/
   shared/      prístup do databázy (JDBC) a logika nad tabuľkami OFBiz a XXD_*
 docs/          scenáre, architektúra, lokátory, reporting, best practices
 scripts/       OFBiz install/start/stop/reset, PetClinic start/stop, Allure report
-docs/ci/       GitHub Actions workflow (ui-tests.yml, treba ho presunúť do .github/workflows/)
+.github/       GitHub Actions workflow (ui-tests.yml)
 ```
 
 ## Dokumentácia
