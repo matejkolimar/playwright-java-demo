@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>sk.demo</groupId>
+  <artifactId>playwright-java-demo</artifactId>
+  <version>1.0.0-SNAPSHOT</version>
+  <name>playwright-java-demo</name>
+  <description>UI test automation demo: Playwright for Java + JUnit 5 + Allure (Apache OFBiz, Spring PetClinic)</description>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <playwright.version>1.65.2</playwright.version>
+    <junit.version>5.11.4</junit.version>
+    <assertj.version>3.27.3</assertj.version>
+    <allure.version>2.35.6</allure.version>
+    <!-- retry for a flaky public demo server; set -Dretries=0 locally when debugging -->
+    <retries>1</retries>
+    <!-- JUnit tag expression, e.g. -Dgroups=smoke  or  -Dgroups="ofbiz & !slow" -->
+    <groups></groups>
+    <!-- default for exec:java = Playwright CLI (codegen, install, show-trace); override with -Dexec.mainClass=... -->
+    <exec.mainClass>com.microsoft.playwright.CLI</exec.mainClass>
+  </properties>
+
+  <dependencies>
+    <!-- desktop stand-in (src/main): JDBC client for the OFBiz Derby network server -->
+    <dependency>
+      <groupId>org.apache.derby</groupId>
+      <artifactId>derbyclient</artifactId>
+      <version>10.16.1.1</version>
+    </dependency>
+    <dependency>
+      <groupId>com.microsoft.playwright</groupId>
+      <artifactId>playwright</artifactId>
+      <version>${playwright.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>${assertj.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-swing-junit</artifactId>
+      <version>3.17.1</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.qameta.allure</groupId>
+      <artifactId>allure-jupiter</artifactId>
+      <version>${allure.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.2</version>
+        <configuration>
+          <rerunFailingTestsCount>${retries}</rerunFailingTestsCount>
+          <groups>${groups}</groups>
+          <!-- AssertJ Swing reads JDK internals (TimerTask, AWT); without this it logs warnings on JDK 17+ -->
+          <argLine>--add-opens java.base/java.util=ALL-UNNAMED --add-opens java.desktop/java.awt=ALL-UNNAMED</argLine>
+          <systemPropertyVariables>
+            <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+      <plugin>
+        <!-- codegen against local OFBiz: see docs/lokatory.md (needs the ignore-https-errors flag) -->
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <configuration>
+          <mainClass>${exec.mainClass}</mainClass>
+          <classpathScope>test</classpathScope>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -1,0 +1,25 @@
+# build output
+target/
+*.class
+
+# test artifacts (traces, videos, screenshots, allure)
+allure-results/
+allure-report/
+test-results/
+.auth/
+
+# local tools / apps downloaded by scripts
+.tools/
+.petclinic/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# local overrides with real credentials
+src/test/resources/config.local.properties
+.env
+*.log
+.ofbiz/
