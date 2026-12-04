@@ -27,7 +27,7 @@ public class ReportTour {
             pause(p, 1500);
             p.getByText("Desktop (Forms stand-in)", new Page.GetByTextOptions().setExact(true)).first().click();
             p.getByText(failure ? "Ukážka pádu" : "Od objednávky po naplánovanú dodávku", new Page.GetByTextOptions().setExact(true)).first().click();
-            p.getByText(failure ? "DSK-04" : "DSK-01").first().click();
+            p.getByText(failure ? "Zámerne padajúci test" : "DSK-01").first().click();
             pause(p, 2500);
 
             if (failure) {

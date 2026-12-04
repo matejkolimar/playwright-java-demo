@@ -106,19 +106,13 @@ jobs:
         if: always()
         run: ALLURE_SINGLE_FILE=0 scripts/report.sh
 
-      - name: Upload report for Pages
-        if: always() && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: target/allure-report
-
       - name: Upload report (artifact, also for pull requests)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: allure-report
           path: target/allure-report
-          retention-days: 14
+          retention-days: 30   # the failure demo workflow puts this report at the root of Pages
 
       - name: Upload traces, videos, screenshots (failures only)
         if: failure()
@@ -132,17 +126,34 @@ jobs:
             .petclinic/petclinic.log
           retention-days: 14
 
-  # Publishes the report of the run to GitHub Pages (not for pull requests)
+  # Publishes the report to GitHub Pages (not for pull requests). /demo-zlyhanie/ is kept: it comes from the newest
+  # artifact of demo-zlyhanie.yml, see scripts/ci-pages-site.sh
   pages:
     needs: test
     if: always() && github.event_name != 'pull_request' && needs.test.result != 'skipped' && needs.test.result != 'cancelled'
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
+      actions: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: allure-report
+          path: own-report
+      - name: Pages site (main report + failure demo)
+        run: scripts/ci-pages-site.sh main own-report site
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
       - id: deploy
         uses: actions/deploy-pages@v4

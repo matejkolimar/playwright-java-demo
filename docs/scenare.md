@@ -12,12 +12,12 @@ Prehľad scenárov, ktoré demo pokrýva. Každý má ID, aby sa naň dalo odkaz
 | DSK-01 | Od objednávky v e-shope po naplánovanú dodávku (web, desktop, moduly) | OFBiz e-shop + desktop (Forms stand-in) + web moduly + Order Manager | cross-app, desktop | áno | `OrderToDeliveryCrossAppTest` |
 | DSK-02 | FRM hlášky: prázdny dopyt, neexistujúca objednávka, Uložiť bez zmien | desktop (Forms stand-in) | negative, desktop | áno | `DesktopValidationTest` |
 | DSK-03 | Schválenie je zamietnuté, kým riadok nemá záznam o certifikácii z webového modulu | e-shop + desktop + web modul | cross-app, negative | áno | `ApprovalRuleCrossAppTest` |
-| DSK-04 | Back-office ukazuje dátum doručenia ešte pred naplánovaním (zámerne padá) | e-shop + desktop + modul + Order Manager | demo-failure | áno, len na ukážku pádu | `FailingDemoTest` |
+| DSK-04 | Back-office ukazuje dátum doručenia ešte pred naplánovaním (zámerne padá) | e-shop + desktop + modul + Order Manager | zamerne-padajuci | áno, len na ukážku pádu | `ZamernePadajuciDemoTest` |
 | PC-01 | Majiteľ, zviera a návšteva, potom nájdenie cez vyhľadávanie | PetClinic | smoke | áno | `OwnerPetVisitTest` |
 | PC-02 | Formulár majiteľa ukáže chyby pri zlých údajoch | PetClinic | negative | áno | `OwnerValidationTest` |
 | PC-03 | Hľadanie neexistujúceho majiteľa | PetClinic | negative | áno | `OwnerValidationTest` |
 
-Automatizovaných je 11 z 12 (DSK-04 beží len na požiadanie). Tagy (`smoke`, `regression`, `negative`, `cross-app`, `ofbiz`, `petclinic`, `desktop`, `demo-failure`) sú priamo v kóde, takže sa dá spustiť len časť, napr. `./mvnw test -Dgroups=smoke`.
+Automatizovaných je 11 z 12 (DSK-04 beží len na požiadanie). Tagy (`smoke`, `regression`, `negative`, `cross-app`, `ofbiz`, `petclinic`, `desktop`, `zamerne-padajuci`) sú priamo v kóde, takže sa dá spustiť len časť, napr. `./mvnw test -Dgroups=smoke`.
 
 Prostredia:
 
@@ -181,10 +181,10 @@ Očakávaný výsledok:
 
 Cieľ: ukázať, čo report zachytí pri páde. Test po schválení čaká v back-office dátum doručenia, ktorý ešte nikto nenastavil (nastaví ho až plánovací modul). Padne na assertion a v Allure ostane screenshot prehliadača, Playwright trace, video a screenshot desktop okna.
 
-V bežných behoch je vylúčený tagom `demo-failure` (`excludedGroups` v `pom.xml`). Spustí sa takto:
+V bežných behoch je vylúčený tagom `zamerne-padajuci` (`excludedGroups` v `pom.xml`). Spustí sa takto:
 
 ```bash
-./mvnw test -Dgroups=demo-failure -DexcludedGroups=none -Dretries=0
+./mvnw test -Dgroups=zamerne-padajuci -DexcludedGroups=none -Dretries=0
 ```
 
 ## PC-01 Majiteľ, zviera a návšteva, potom nájdenie cez vyhľadávanie

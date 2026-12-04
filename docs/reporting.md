@@ -14,7 +14,7 @@ Pri páde sa screenshot, trace aj video priložia aj priamo do Allure k danému 
 
 Desktop screenshoty sú v Allure priamo pri krokoch DSK testov, takže je vidieť, čo bolo v okne pred uložením a akú hlášku ukázal stavový riadok. Okno sa kreslí do obrázka z Javy, nie fotením obrazovky, takže to funguje aj na Xvfb v CI.
 
-Na ukážku, čo report zachytí pri páde, slúži DSK-04. Padá zámerne a bežne je vylúčený (`./mvnw test -Dgroups=demo-failure -DexcludedGroups=none -Dretries=0`). V reporte potom ostane screenshot prehliadača, trace, video aj screenshot desktop okna.
+Na ukážku, čo report zachytí pri páde, slúži DSK-04. Padá zámerne a bežne je vylúčený (`./mvnw test -Dgroups=zamerne-padajuci -DexcludedGroups=none -Dretries=0`). V reporte potom ostane screenshot prehliadača, trace, video aj screenshot desktop okna.
 
 Allure je zadarmo (Apache 2.0), beží headless a výsledný report je jeden HTML súbor, ktorý sa otvorí aj bez servera.
 
@@ -80,4 +80,14 @@ Po testoch sa vždy vyrobí Allure report:
 - Pri pull requeste sa report nezverejňuje, nájdeš ho v artifacte `allure-report` pri behu.
 - Keď niečo padne, v artifacte `test-results` sú screenshoty, Playwright trace, videá a logy OFBiz a PetClinic.
 
-DSK-04 (padá zámerne) sa v CI nespúšťa, je vylúčený tagom `demo-failure`.
+Zámerne padajúci test (DSK-04, trieda `ZamernePadajuciDemoTest`) sa v hlavnom workflowe nespúšťa, je vylúčený tagom `zamerne-padajuci`. Badge preto ostáva zelený.
+
+### Ukážka pádu v CI
+
+Na predvedenie, čo report ukáže pri páde, je samostatný workflow „Demo – zámerne padajúci test“ (`.github/workflows/demo-zlyhanie.yml`). Spúšťa sa len ručne: na GitHube Actions, vľavo vybrať workflow, Run workflow. Alebo z konzoly:
+
+```bash
+gh workflow run demo-zlyhanie.yml
+```
+
+Pustí dva testy, ktoré prejdú, a jeden, ktorý padne zámerne. Beh je preto červený, to je v poriadku. Report je potom tu: https://matejkolimar.github.io/playwright-java-demo/demo-zlyhanie/. Pri padnutom teste je hláška, že ide o zámerný pád, screenshot prehliadača aj desktop appky, Playwright trace a video. Hlavný report na koreni stránky sa tým neprepíše, oba workflowy pri nasadení poskladajú stránku z oboch reportov (`scripts/ci-pages-site.sh`).

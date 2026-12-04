@@ -91,7 +91,7 @@ case "${MODE}" in
   hero)      "${MVN[@]}" clean test -Dtest=OrderToDeliveryCrossAppTest ;;
   hero+shop) "${MVN[@]}" clean test -Dtest='OrderCrossAppTest,OrderToDeliveryCrossAppTest' ;;
   full)      "${MVN[@]}" clean test ;;
-  failure)   "${MVN[@]}" clean test -Dgroups=demo-failure -DexcludedGroups=none -Dtimeout.assertion.ms=6000 ;;
+  failure)   "${MVN[@]}" clean test -Dgroups=zamerne-padajuci -DexcludedGroups=none -Dtimeout.assertion.ms=6000 ;;
   report)
     scripts/report.sh >/dev/null
     "${MVN[@]}" -q test-compile exec:java -Dexec.classpathScope=test -Dexec.mainClass=sk.demo.ui.demo.ReportTour \

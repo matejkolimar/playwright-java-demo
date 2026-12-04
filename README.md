@@ -1,7 +1,7 @@
 # playwright-java-demo
 
 [![UI tests](https://github.com/matejkolimar/playwright-java-demo/actions/workflows/ui-tests.yml/badge.svg)](https://github.com/matejkolimar/playwright-java-demo/actions/workflows/ui-tests.yml)
-[Allure report z posledného behu na main](https://matejkolimar.github.io/playwright-java-demo/)
+[Allure report z posledného behu na main](https://matejkolimar.github.io/playwright-java-demo/) · [ukážka zámerne padajúceho testu](https://matejkolimar.github.io/playwright-java-demo/demo-zlyhanie/)
 
 Ukážka automatizovaných UI testov v Playwright for Java na open-source Java aplikáciách, ktoré si spustíš u seba. Slúži ako vzor pre projekt, kde budeme testovať Oracle EBS (HTML časti), vlastné Java/Spring moduly a Oracle APEX len cez UI.
 
@@ -48,7 +48,7 @@ Užitočné prepínače:
 ./mvnw test -Dgroups=smoke                 # len smoke
 ./mvnw test -Dgroups=desktop               # len desktop scenáre
 ./mvnw test -Dtest=OrderCrossAppTest       # jeden test
-./mvnw test -Dgroups=demo-failure -DexcludedGroups=none -Dretries=0   # DSK-04, padá zámerne (ukážka reportu)
+./mvnw test -Dgroups=zamerne-padajuci -DexcludedGroups=none -Dretries=0   # DSK-04, padá zámerne (ukážka reportu)
 ./mvnw test -Dheadless=false -Dslowmo.ms=300   # vidieť, čo robí
 ./mvnw test -Dretries=0                    # bez opakovania pri ladení
 ./mvnw test -Dofbiz.env=public             # proti verejnému demu (desktop testy sa preskočia)
