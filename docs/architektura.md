@@ -100,6 +100,25 @@ Ako sa tok z projektu premieta do dema:
 | Forms: doklad ukazuje výsledok | záložka Referenčné doklady |
 | web: kontrola v základnej aplikácii | OFBiz back-office |
 
+### Ako testujeme desktop appku
+
+Desktop appku ovládame cez [AssertJ Swing](https://github.com/assertj/assertj-swing). Je zadarmo, open source (Apache 2.0) a beží v tej istej JVM ako testovaná aplikácia. Komponenty hľadá podľa mena (`setName`), čo je pre Swing to isté ako `data-testid` na webe. Preto majú všetky polia a tlačidlá v stand-in appke mená typu `ORDER.ORDER_NO` alebo `TOOLBAR.SAVE`.
+
+Čo treba vedieť:
+
+- Podpora je len komunitná, žiadny vendor. Posledné vydanie na Maven Central je 3.17.1 zo septembra 2020. Repozitár nie je archivovaný (posledný push január 2026, okolo 130 otvorených issues). Nová funkcia sa dá čakať ťažko, ale pre Swing nie je veľmi čo dopĺňať.
+- Funguje to len pre našu Swing appku. Reálne Oracle Forms to neotvorí, pretože bežia ako samostatný proces a ich komponenty nie sú obyčajné Swing komponenty v našej JVM.
+
+Čo prichádza do úvahy pre reálne Forms:
+
+| Nástroj | Cena | Ako to funguje | Podpora |
+|---------|------|----------------|---------|
+| Java Access Bridge | zadarmo, súčasť JDK | číta accessibility strom Java klienta, len Windows | komunita |
+| SikuliX / OculiX | zadarmo | rozpoznávanie obrázkov na obrazovke, OculiX sa aktívne vyvíja | komunita |
+| TestComplete | platený | priama podpora Oracle Forms a Java aplikácií | SmartBear |
+
+Pri zmene nástroja sa mení len jedna trieda, `FormsDriver`. `DesktopSteps` aj scenáre ostávajú rovnaké.
+
 Úprimne k tomu, čo to dokazuje a čo nie:
 
 - Ukazuje to cross-app tok (web → desktop → web modul → desktop → ...), zdieľanie dát cez `ScenarioContext` a to, ako oddeliť driver vrstvu od krokov a scenárov.

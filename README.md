@@ -106,6 +106,10 @@ Swing aplikácia, ktorá vzhľadom a správaním pripomína Oracle Forms: menu, 
 
 Čo to ukazuje a čo nie, je popísané v [architektúre](docs/architektura.md#oracle-forms-a-desktop-stand-in). Skrátka: tok web → desktop → web modul → desktop a driver vrstvu áno, kompatibilitu s reálnymi Oracle Forms nie.
 
+### Ako testujeme desktop appku
+
+Cez AssertJ Swing (zadarmo, open source, Apache 2.0). Beží v tej istej JVM ako appka a komponenty nájde podľa mena (`setName`, ako `data-testid` na webe). Podpora je len komunitná, posledné vydanie 3.17.1 je zo septembra 2020, repozitár nie je archivovaný. Funguje to len pre našu Swing appku, nie pre reálne Oracle Forms. Pre Forms prichádza do úvahy Java Access Bridge (zadarmo, v JDK, len Windows), SikuliX/OculiX (zadarmo, podľa obrazu) alebo TestComplete (platený, podpora SmartBear). Zmenila by sa len trieda `FormsDriver`. Viac je v [architektúre](docs/architektura.md#ako-testujeme-desktop-appku).
+
 ## Video z behu testov
 
 Ak nechceš ukazovať test naživo (alebo sa niečo pokazí), dá sa nahrať na virtuálnom displeji, bez reálnej obrazovky:

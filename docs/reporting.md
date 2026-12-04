@@ -68,3 +68,16 @@ Triedy bežia paralelne, metódy v jednej triede za sebou. Každá trieda má vl
 
 Desktop testy sú výnimka. AssertJ Swing ovláda jednu myš a klávesnicu na jednom displeji, preto dva desktop testy naraz nejdú. Pri paralelnom behu ich treba pustiť zvlášť (`-Dgroups=desktop` bez paralelizácie) alebo každému vláknu dať vlastný `xvfb-run`.
 
+## Ako to beží v CI
+
+Workflow je v `.github/workflows/ui-tests.yml` a beží na GitHub Actions (zadarmo pre verejný repozitár). Spúšťa sa pri každom pushi na `main`, pri pull requeste, ručne (voliteľne s tagmi, napr. `smoke`) a v pracovné dni ráno.
+
+Na runneri sa postaví všetko, čo testy potrebujú: Java 21 pre testy a Java 17 pre OFBiz, PetClinic, lokálny OFBiz s demo dátami a Chromium. Desktop testy idú pod `xvfb-run`, takže Swing appka má virtuálny displej. Prvý beh trvá okolo 12 minút, lebo sa sťahuje a buildí OFBiz. Potom sa inštalácia aj snapshot databázy vezmú z cache, takže ďalšie behy sú kratšie.
+
+Po testoch sa vždy vyrobí Allure report:
+
+- Na `main` (push, ručný beh, nočný beh) sa publikuje na GitHub Pages: https://matejkolimar.github.io/playwright-java-demo/. História a trendy sa preberajú z predošlého reportu.
+- Pri pull requeste sa report nezverejňuje, nájdeš ho v artifacte `allure-report` pri behu.
+- Keď niečo padne, v artifacte `test-results` sú screenshoty, Playwright trace, videá a logy OFBiz a PetClinic.
+
+DSK-04 (padá zámerne) sa v CI nespúšťa, je vylúčený tagom `demo-failure`.
